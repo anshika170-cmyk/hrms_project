@@ -1,0 +1,4 @@
+import { Router } from 'express'; import Employee from '../models/Employee.js'; import Department from '../models/Department.js'; import Attendance from '../models/Attendance.js'; import Leave from '../models/Leave.js'; import Payroll from '../models/Payroll.js'; import { protect } from '../middleware/auth.js';
+const router=Router();router.use(protect);
+router.get('/',async(req,res)=>{const [employees,departments,pendingLeaves,payroll]=await Promise.all([Employee.countDocuments({status:'Active'}),Department.countDocuments(),Leave.countDocuments({status:'Pending'}),Payroll.find().sort({month:-1}).limit(100)]);const today=new Date().toISOString().slice(0,10);const present=await Attendance.countDocuments({date:today,status:'Present'});res.json({employees,departments,pendingLeaves,present,payrollTotal:payroll.reduce((sum,p)=>sum+p.netPay,0)});});
+export default router;

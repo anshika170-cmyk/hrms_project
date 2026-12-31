@@ -1,0 +1,12 @@
+import 'dotenv/config'; import mongoose from 'mongoose'; import bcrypt from 'bcryptjs'; import User from './models/User.js'; import Employee from './models/Employee.js'; import Department from './models/Department.js';
+await mongoose.connect(process.env.MONGO_URI);
+await Promise.all([User.deleteMany({email:/@hrms\.com$/}),Employee.deleteMany({employeeId:/^DEMO/}),Department.deleteMany({name:/^(Information Technology|Human Resources)$/})]);
+const [it,hr]=await Department.create([{name:'Information Technology',description:'Technology team'},{name:'Human Resources',description:'People and culture team'}]);
+const password=await bcrypt.hash('Pass@123',10);
+const admin=await User.create({name:'HR Admin',email:'admin@hrms.com',password,role:'Admin'});
+const manager=await User.create({name:'Demo Manager',email:'manager@hrms.com',password,role:'Manager'});
+const employeeUser=await User.create({name:'Demo Employee',email:'employee@hrms.com',password,role:'Employee'});
+const managerEmp=await Employee.create({employeeId:'DEMO-M01',name:'Demo Manager',email:manager.email,designation:'Team Manager',department:it._id,user:manager._id,salary:65000});
+const employee=await Employee.create({employeeId:'DEMO-E01',name:'Demo Employee',email:employeeUser.email,designation:'Junior Developer',department:it._id,user:employeeUser._id,salary:35000});
+manager.employee=managerEmp._id;employeeUser.employee=employee._id;await manager.save();await employeeUser.save();it.manager=managerEmp._id;await it.save();
+console.log('Demo data created. All demo passwords: Pass@123');await mongoose.disconnect();
